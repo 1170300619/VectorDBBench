@@ -17,6 +17,16 @@ from .config import PgVectorConfigDict, PgVectorIndexConfig
 
 log = logging.getLogger(__name__)
 
+INDEX_TYPE_MAPPING = {
+    "hnswe": "hnsw",
+    "HNSW": "hnsw",
+    "HNSW_SQ": "hnswsq",
+    "HNSW_PQ": "hnswpq",
+    "IVF_FLAT": "ivfflat",
+    "IVF_PQ": "ivfpq",
+    "IVF_SQ8": "ivfsq",
+}
+
 
 class PgVector(VectorDB):
     """Use psycopg instructions"""
@@ -322,11 +332,13 @@ class PgVector(VectorDB):
             )
             self.conn.commit()
 
-        results = self.cursor.execute(sql.SQL("SHOW max_parallel_maintenance_workers;")).fetchall()
-        results.extend(self.cursor.execute(sql.SQL("SHOW max_parallel_workers;")).fetchall())
+        # results = self.cursor.execute(sql.SQL("SHOW max_parallel_maintenance_workers;")).fetchall()
+        results = self.cursor.execute(sql.SQL("SHOW max_parallel_workers;")).fetchall()
         results.extend(self.cursor.execute(sql.SQL("SHOW maintenance_work_mem;")).fetchall())
         log.info(f"{self.name} parallel index creation parameters: {results}")
 
+    def _get_pgvector_index_type(self, index_type: str) -> str:
+        return INDEX_TYPE_MAPPING[index_type]
     def _create_index(self):
         assert self.conn is not None, "Connection is not initialized"
         assert self.cursor is not None, "Cursor is not initialized"
@@ -359,7 +371,7 @@ class PgVector(VectorDB):
                     if index_param["quantization_type"] == "bit"
                     else sql.Identifier("embedding")
                 ),
-                index_type=sql.Identifier(index_param["index_type"]),
+                index_type=sql.SQL(self._get_pgvector_index_type(index_param["index_type"])),
                 # This assumes that the quantization_type value matches the quantization function name
                 quantization_type=sql.SQL(index_param["quantization_type"]),
                 dim=self.dim,
@@ -374,7 +386,7 @@ class PgVector(VectorDB):
             ).format(
                 index_name=sql.Identifier(self._index_name),
                 table_name=sql.Identifier(self.table_name),
-                index_type=sql.Identifier(index_param["index_type"]),
+                index_type=sql.SQL(self._get_pgvector_index_type(index_param["index_type"])),
                 embedding_metric=sql.Identifier(index_param["metric"]),
             )
 

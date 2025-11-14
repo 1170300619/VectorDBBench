@@ -18,6 +18,7 @@ DatasetReader = typing.TypeVar("DatasetReader")
 class DatasetSource(Enum):
     S3 = "S3"
     AliyunOSS = "AliyunOSS"
+    Local = "Local"
 
     def reader(self) -> DatasetReader:
         if self == DatasetSource.S3:
@@ -25,6 +26,9 @@ class DatasetSource(Enum):
 
         if self == DatasetSource.AliyunOSS:
             return AliyunOSSReader()
+
+        if self == DatasetSource.Local:
+            return LocalDatasetReader()
 
         return None
 
@@ -47,6 +51,40 @@ class DatasetReader(ABC):
     def validate_file(self, remote: pathlib.Path, local: pathlib.Path) -> bool:
         pass
 
+class LocalDatasetReader(DatasetReader):
+    """local dataset reader - for offline environment"""
+    source: DatasetSource = None  # no remote source
+    remote_root: str = ""
+
+    def __init__(self):
+        pass
+
+    def read(self, dataset: str, files: list[str], local_ds_root: pathlib.Path):
+        """check if the local dataset is complete"""
+        print(f"[LocalDatasetReader] Checking dataset at: {local_ds_root}")
+        
+        if not local_ds_root.exists():
+            msg = f" Dataset directory not found: {local_ds_root}"
+            log.error(msg)
+            raise FileNotFoundError(msg)
+        
+        missing_files = []
+        for file in files:
+            local_file = local_ds_root.joinpath(file)
+            if not local_file.exists():
+                missing_files.append(file)
+                log.warning(f"Missing file: {local_file}")
+        
+        if missing_files:
+            msg = f" Missing dataset files: {missing_files}"
+            log.error(msg)
+            raise FileNotFoundError(msg)
+        
+        log.info(f"All dataset files found in {local_ds_root}")
+
+    def validate_file(self, remote: pathlib.Path, local: pathlib.Path) -> bool:
+        """in local mode, no need to validate"""
+        return local.exists()
 
 class AliyunOSSReader(DatasetReader):
     source: DatasetSource = DatasetSource.AliyunOSS

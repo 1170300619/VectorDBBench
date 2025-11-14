@@ -199,3 +199,171 @@ def PgVectorHNSW(
         ),
         **parameters,
     )
+
+
+# ========== HNSW with Scalar Quantization ==========
+class PgVectorHNSWSQTypedDict(PgVectorTypedDict, HNSWFlavor1): ...
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorHNSWSQTypedDict)
+def PgVectorHNSWSQ(
+    **parameters: Unpack[PgVectorHNSWSQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorHNSWSQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorHNSWSQConfig(
+            m=parameters["m"],
+            ef_construction=parameters["ef_construction"],
+            ef_search=parameters["ef_search"],
+            maintenance_work_mem=parameters["maintenance_work_mem"],
+            max_parallel_workers=parameters["max_parallel_workers"],
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
+
+
+# ========== HNSW with Product Quantization ==========
+class PgVectorHNSWPQTypedDict(PgVectorTypedDict, HNSWFlavor1):
+    pq_m: Annotated[
+        int | None,
+        click.option("--pq-m", type=int, help="PQ parameter: number of sub-vectors", required=False),
+    ]
+    pq_nbits: Annotated[
+        int | None,
+        click.option("--pq-nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
+    ]
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorHNSWPQTypedDict)
+def PgVectorHNSWPQ(
+    **parameters: Unpack[PgVectorHNSWPQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorHNSWPQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorHNSWPQConfig(
+            m=parameters["m"],
+            ef_construction=parameters["ef_construction"],
+            ef_search=parameters["ef_search"],
+            pq_m=parameters.get("pq_m"),
+            pq_nbits=parameters.get("pq_nbits"),
+            maintenance_work_mem=parameters["maintenance_work_mem"],
+            max_parallel_workers=parameters["max_parallel_workers"],
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
+
+
+# ========== IVF with Product Quantization ==========
+class PgVectorIVFPQTypedDict(PgVectorTypedDict, IVFFlatTypedDict):
+    pq_m: Annotated[
+        int | None,
+        click.option("--pq-m", type=int, help="PQ parameter: number of sub-vectors for product quantization", required=False),
+    ]
+    pq_nbits: Annotated[
+        int | None,
+        click.option("--pq-nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
+    ]
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorIVFPQTypedDict)
+def PgVectorIVFPQ(
+    **parameters: Unpack[PgVectorIVFPQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorIVFPQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorIVFPQConfig(
+            metric_type=None,
+            lists=parameters["lists"],
+            probes=parameters["probes"],
+            m=parameters.get("pq_m"),
+            nbits=parameters.get("pq_nbits"),
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
+
+
+# ========== IVF with Scalar Quantization ==========
+class PgVectorIVFSQTypedDict(PgVectorTypedDict, IVFFlatTypedDict): ...
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorIVFSQTypedDict)
+def PgVectorIVFSQ(
+    **parameters: Unpack[PgVectorIVFSQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorIVFSQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorIVFSQConfig(
+            metric_type=None,
+            lists=parameters["lists"],
+            probes=parameters["probes"],
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
