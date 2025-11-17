@@ -15,7 +15,7 @@ from ..backend.clients.pgvector.cli import (
     PgVectorHNSWSQ,
     PgVectorHNSWPQ,
     PgVectorIVFFlat,
-    PgVectorIVFPQ,
+    PgVectorIVFFlatPQ,
     PgVectorIVFSQ,
 )
 from ..backend.clients.pgvectorscale.cli import PgVectorScaleDiskAnn
@@ -36,7 +36,7 @@ cli.add_command(PgVectorHNSWSQ)
 cli.add_command(PgVectorHNSWPQ)
 cli.add_command(PgVectorIVFFlat)
 cli.add_command(PgVectorIVFPQ)
-cli.add_command(PgVectorIVFSQ)
+cli.add_command(PgVectorIVFFlatPQ)
 cli.add_command(PgVectoRSHNSW)
 cli.add_command(PgVectoRSIVFFlat)
 cli.add_command(Redis)

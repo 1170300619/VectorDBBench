@@ -289,19 +289,19 @@ def PgVectorHNSWPQ(
 
 # ========== IVF with Product Quantization ==========
 class PgVectorIVFPQTypedDict(PgVectorTypedDict, IVFFlatTypedDict):
-    pq_m: Annotated[
+    m: Annotated[
         int | None,
-        click.option("--pq-m", type=int, help="PQ parameter: number of sub-vectors for product quantization", required=False),
+        click.option("--m", type=int, help="PQ parameter: number of sub-vectors for product quantization", required=False),
     ]
-    pq_nbits: Annotated[
+    nbits: Annotated[
         int | None,
-        click.option("--pq-nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
+        click.option("--nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
     ]
 
 
 @cli.command()
 @click_parameter_decorators_from_typed_dict(PgVectorIVFPQTypedDict)
-def PgVectorIVFPQ(
+def PgVectorIVFFlatPQ(
     **parameters: Unpack[PgVectorIVFPQTypedDict],
 ):
     from .config import PgVectorConfig, PgVectorIVFPQConfig
@@ -321,8 +321,8 @@ def PgVectorIVFPQ(
             metric_type=None,
             lists=parameters["lists"],
             probes=parameters["probes"],
-            m=parameters.get("pq_m"),
-            nbits=parameters.get("pq_nbits"),
+            m=parameters.get("m"),
+            nbits=parameters.get("nbits"),
             quantization_type=parameters["quantization_type"],
             table_quantization_type=parameters["table_quantization_type"],
             reranking=parameters["reranking"],

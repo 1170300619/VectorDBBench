@@ -28,7 +28,9 @@ class config:
     DROP_OLD = env.bool("DROP_OLD", True)
     USE_SHUFFLED_DATA = env.bool("USE_SHUFFLED_DATA", True)
 
-    NUM_CONCURRENCY = env.list("NUM_CONCURRENCY", [1, 5, 10, 20, 30, 40, 60, 80], subcast=int)
+    # NUM_CONCURRENCY = env.list("NUM_CONCURRENCY", [1, 5, 10, 20, 30, 40, 60, 80], subcast=int)
+    NUM_CONCURRENCY = env.list("NUM_CONCURRENCY", [40, 50, 60], subcast=int)
+
 
     CONCURRENCY_DURATION = 30
 
@@ -43,7 +45,7 @@ class config:
         pathlib.Path(__file__).parent.joinpath("config-files"),
     )
 
-    K_DEFAULT = 100  # default return top k nearest neighbors during search
+    K_DEFAULT = 10  # default return top k nearest neighbors during search
     CUSTOM_CONFIG_DIR = pathlib.Path(__file__).parent.joinpath("custom/custom_case.json")
 
     CAPACITY_TIMEOUT_IN_SECONDS = 24 * 3600  # 24h
