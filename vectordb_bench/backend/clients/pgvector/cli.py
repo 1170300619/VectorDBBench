@@ -455,3 +455,59 @@ def PgVectorIVFHNSWPQ(
         ),
         **parameters,
     )
+
+
+# ========== IVF with Fast Product Quantization ==========
+class PgVectorIVFFastPQTypedDict(PgVectorTypedDict, IVFFlatTypedDict):
+    m: Annotated[
+        int | None,
+        click.option("--m", type=int, help="PQ parameter: number of sub-vectors for product quantization", required=False),
+    ]
+    nbits: Annotated[
+        int | None,
+        click.option("--nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
+    ]
+    scann_enable: Annotated[
+        int | None,
+        click.option("--scann-enable", type=int, help="Enable SCANN optimization (0 or 1)", required=False),
+    ]
+    scann_multiplier: Annotated[
+        int | None,
+        click.option("--scann-multiplier", type=int, help="SCANN multiplier for search", required=False),
+    ]
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorIVFFastPQTypedDict)
+def PgVectorIVFFastPQ(
+    **parameters: Unpack[PgVectorIVFFastPQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorIVFFastPQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorIVFFastPQConfig(
+            metric_type=None,
+            lists=parameters["lists"],
+            probes=parameters["probes"],
+            m=parameters.get("m"),
+            nbits=parameters.get("nbits"),
+            scann_enable=parameters.get("scann_enable"),
+            scann_multiplier=parameters.get("scann_multiplier"),
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )

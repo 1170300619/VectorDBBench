@@ -577,6 +577,63 @@ class PgVectorIVFHNSWPQConfig(PgVectorIndexConfig):
         return {"session_options": self._optionally_build_set_options(session_parameters)}
 
 
+class PgVectorIVFFastPQConfig(PgVectorIndexConfig):
+    """
+    IVF with Fast Product Quantization index
+    """
+    lists: int | None
+    probes: int | None
+    m: int | None  # number of subvectors for product quantization
+    nbits: int | None  # number of bits per subvector
+    scann_enable: int | None = None  # enable SCANN optimization (0 or 1)
+    scann_multiplier: int | None = None  # SCANN multiplier
+    index: IndexType = IndexType.IVFFASTPQ
+    maintenance_work_mem: str | None = None
+    max_parallel_workers: int | None = None
+    quantization_type: str | None = None
+    table_quantization_type: str | None = None
+    reranking: bool | None = None
+    quantized_fetch_limit: int | None = None
+    reranking_metric: str | None = None
+
+    def index_param(self) -> PgVectorIndexParam:
+        index_parameters = {"lists": self.lists, "m": self.m, "nbits": self.nbits}
+        if self.quantization_type == "none" or self.quantization_type is None:
+            self.quantization_type = "vector"
+        if self.table_quantization_type == "none" or self.table_quantization_type is None:
+            self.table_quantization_type = "vector"
+        if self.table_quantization_type == "bit":
+            self.quantization_type = "bit"
+        return {
+            "metric": self.parse_metric(),
+            "index_type": self.index.value,
+            "index_creation_with_options": self._optionally_build_with_options(index_parameters),
+            "maintenance_work_mem": self.maintenance_work_mem,
+            "max_parallel_workers": self.max_parallel_workers,
+            "quantization_type": self.quantization_type,
+            "table_quantization_type": self.table_quantization_type,
+        }
+
+    def search_param(self) -> PgVectorSearchParam:
+        return {
+            "metric_fun_op": self.parse_metric_fun_op(),
+            "reranking": self.reranking,
+            "reranking_metric_fun_op": self.parse_reranking_metric_fun_op(),
+            "quantized_fetch_limit": self.quantized_fetch_limit,
+        }
+
+    def session_param(self) -> PgVectorSessionCommands:
+        session_parameters = {
+            "ivffastpq.probes": self.probes,
+            "ivffastpq.iterative_scan": self.iterative_scan,
+        }
+        if self.scann_enable is not None:
+            session_parameters["ivffastpq.scann_enable"] = self.scann_enable
+        if self.scann_multiplier is not None:
+            session_parameters["ivffastpq.scann_multiplier"] = self.scann_multiplier
+        return {"session_options": self._optionally_build_set_options(session_parameters)}
+
+
 # 更新映射字典
 _pgvector_case_config = {
     IndexType.HNSW: PgVectorHNSWConfig,
@@ -588,4 +645,5 @@ _pgvector_case_config = {
     IndexType.IVFSQ8: PgVectorIVFSQConfig,
     IndexType.IVFHNSW: PgVectorIVFHNSWConfig,
     IndexType.IVFHNSWPQ: PgVectorIVFHNSWPQConfig,
+    IndexType.IVFFASTPQ: PgVectorIVFFastPQConfig,
 }

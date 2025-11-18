@@ -19,6 +19,7 @@ from ..backend.clients.pgvector.cli import (
     PgVectorIVFSQ,
     PgVectorIVFHNSW,
     PgVectorIVFHNSWPQ,
+    PgVectorIVFFastPQ,
 )
 from ..backend.clients.pgvectorscale.cli import PgVectorScaleDiskAnn
 from ..backend.clients.qdrant_cloud.cli import QdrantCloud
@@ -37,11 +38,11 @@ cli.add_command(PgVectorHNSW)
 cli.add_command(PgVectorHNSWSQ)
 cli.add_command(PgVectorHNSWPQ)
 cli.add_command(PgVectorIVFFlat)
-cli.add_command(PgVectorIVFPQ)
 cli.add_command(PgVectorIVFFlatPQ)
 cli.add_command(PgVectorIVFSQ)
 cli.add_command(PgVectorIVFHNSW)
 cli.add_command(PgVectorIVFHNSWPQ)
+cli.add_command(PgVectorIVFFastPQ)
 cli.add_command(PgVectoRSHNSW)
 cli.add_command(PgVectoRSIVFFlat)
 cli.add_command(Redis)

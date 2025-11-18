@@ -18,7 +18,7 @@ from .config import PgVectorConfigDict, PgVectorIndexConfig
 log = logging.getLogger(__name__)
 
 INDEX_TYPE_MAPPING = {
-    "hnswe": "hnsw",
+    "hnsw": "hnsw",
     "HNSW": "hnsw",
     "HNSW_SQ": "hnswsq",
     "HNSW_PQ": "hnswpq",
@@ -27,6 +27,7 @@ INDEX_TYPE_MAPPING = {
     "IVF_SQ8": "ivfsq",
     "IVF_HNSW": "ivfhnsw",
     "IVF_HNSW_PQ": "ivfhnswpq",
+    "IVF_FAST_PQ": "ivffastpq",
 }
 
 

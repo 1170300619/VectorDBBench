@@ -30,6 +30,7 @@ class IndexType(str, Enum):
     IVF_RABITQ = "IVF_RABITQ"
     IVFHNSW = "IVF_HNSW"
     IVFHNSWPQ = "IVF_HNSW_PQ"
+    IVFFASTPQ = "IVF_FAST_PQ"
     Flat = "FLAT"
     AUTOINDEX = "AUTOINDEX"
     ES_HNSW = "hnsw"
