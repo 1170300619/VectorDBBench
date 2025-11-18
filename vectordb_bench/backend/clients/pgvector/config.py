@@ -477,13 +477,115 @@ class PgVectorIVFSQConfig(PgVectorIndexConfig):
         return {"session_options": self._optionally_build_set_options(session_parameters)}
 
 
+class PgVectorIVFHNSWConfig(PgVectorIndexConfig):
+    """
+    IVF with HNSW index
+    """
+    lists: int | None
+    probes: int | None
+    m: int | None  # HNSW parameter: max number of connections per layer
+    ef_construction: int | None  # HNSW parameter: size of dynamic candidate list for construction
+    ef_search: int | None  # HNSW parameter: size of dynamic candidate list for search
+    index: IndexType = IndexType.IVFHNSW
+    maintenance_work_mem: str | None = None
+    max_parallel_workers: int | None = None
+    quantization_type: str | None = None
+    table_quantization_type: str | None = None
+    reranking: bool | None = None
+    quantized_fetch_limit: int | None = None
+    reranking_metric: str | None = None
+
+    def index_param(self) -> PgVectorIndexParam:
+        index_parameters = {"lists": self.lists, "m": self.m, "ef_construction": self.ef_construction}
+        if self.quantization_type == "none" or self.quantization_type is None:
+            self.quantization_type = "vector"
+        if self.table_quantization_type == "none" or self.table_quantization_type is None:
+            self.table_quantization_type = "vector"
+        if self.table_quantization_type == "bit":
+            self.quantization_type = "bit"
+        return {
+            "metric": self.parse_metric(),
+            "index_type": self.index.value,
+            "index_creation_with_options": self._optionally_build_with_options(index_parameters),
+            "maintenance_work_mem": self.maintenance_work_mem,
+            "max_parallel_workers": self.max_parallel_workers,
+            "quantization_type": self.quantization_type,
+            "table_quantization_type": self.table_quantization_type,
+        }
+
+    def search_param(self) -> PgVectorSearchParam:
+        return {
+            "metric_fun_op": self.parse_metric_fun_op(),
+            "reranking": self.reranking,
+            "reranking_metric_fun_op": self.parse_reranking_metric_fun_op(),
+            "quantized_fetch_limit": self.quantized_fetch_limit,
+        }
+
+    def session_param(self) -> PgVectorSessionCommands:
+        session_parameters = {"ivfhnsw.probes": self.probes, "ivfhnsw.ef_search": self.ef_search, "ivfhnsw.iterative_scan": self.iterative_scan}
+        return {"session_options": self._optionally_build_set_options(session_parameters)}
+
+
+class PgVectorIVFHNSWPQConfig(PgVectorIndexConfig):
+    """
+    IVF with HNSW and Product Quantization index
+    """
+    lists: int | None
+    probes: int | None
+    m: int | None  # HNSW parameter: max number of connections per layer
+    ef_construction: int | None  # HNSW parameter: size of dynamic candidate list for construction
+    ef_search: int | None  # HNSW parameter: size of dynamic candidate list for search
+    pq_m: int | None  # PQ parameter: number of subvectors for product quantization
+    nbits: int | None  # PQ parameter: number of bits per subvector
+    index: IndexType = IndexType.IVFHNSWPQ
+    maintenance_work_mem: str | None = None
+    max_parallel_workers: int | None = None
+    quantization_type: str | None = None
+    table_quantization_type: str | None = None
+    reranking: bool | None = None
+    quantized_fetch_limit: int | None = None
+    reranking_metric: str | None = None
+
+    def index_param(self) -> PgVectorIndexParam:
+        index_parameters = {"lists": self.lists, "m": self.m, "ef_construction": self.ef_construction, "pq_m": self.pq_m, "nbits": self.nbits}
+        if self.quantization_type == "none" or self.quantization_type is None:
+            self.quantization_type = "vector"
+        if self.table_quantization_type == "none" or self.table_quantization_type is None:
+            self.table_quantization_type = "vector"
+        if self.table_quantization_type == "bit":
+            self.quantization_type = "bit"
+        return {
+            "metric": self.parse_metric(),
+            "index_type": self.index.value,
+            "index_creation_with_options": self._optionally_build_with_options(index_parameters),
+            "maintenance_work_mem": self.maintenance_work_mem,
+            "max_parallel_workers": self.max_parallel_workers,
+            "quantization_type": self.quantization_type,
+            "table_quantization_type": self.table_quantization_type,
+        }
+
+    def search_param(self) -> PgVectorSearchParam:
+        return {
+            "metric_fun_op": self.parse_metric_fun_op(),
+            "reranking": self.reranking,
+            "reranking_metric_fun_op": self.parse_reranking_metric_fun_op(),
+            "quantized_fetch_limit": self.quantized_fetch_limit,
+        }
+
+    def session_param(self) -> PgVectorSessionCommands:
+        session_parameters = {"ivfhnswpq.probes": self.probes, "ivfhnswpq.ef_search": self.ef_search, "ivfhnswpq.iterative_scan": self.iterative_scan}
+        return {"session_options": self._optionally_build_set_options(session_parameters)}
+
+
 # 更新映射字典
 _pgvector_case_config = {
     IndexType.HNSW: PgVectorHNSWConfig,
     IndexType.ES_HNSW: PgVectorHNSWConfig,
     IndexType.IVFFlat: PgVectorIVFFlatConfig,
-    IndexType.HNSW_SQ: PgVectorHNSWSQConfig,        # ← 添加
-    IndexType.HNSW_PQ: PgVectorHNSWPQConfig,        # ← 添加
-    IndexType.IVFPQ: PgVectorIVFPQConfig,           # ← 添加
-    IndexType.IVFSQ8: PgVectorIVFSQConfig,          # ← 添加
+    IndexType.HNSW_SQ: PgVectorHNSWSQConfig,
+    IndexType.HNSW_PQ: PgVectorHNSWPQConfig,
+    IndexType.IVFPQ: PgVectorIVFPQConfig,
+    IndexType.IVFSQ8: PgVectorIVFSQConfig,
+    IndexType.IVFHNSW: PgVectorIVFHNSWConfig,
+    IndexType.IVFHNSWPQ: PgVectorIVFHNSWPQConfig,
 }

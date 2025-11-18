@@ -25,6 +25,8 @@ INDEX_TYPE_MAPPING = {
     "IVF_FLAT": "ivfflat",
     "IVF_PQ": "ivfflatpq",
     "IVF_SQ8": "ivfsq",
+    "IVF_HNSW": "ivfhnsw",
+    "IVF_HNSW_PQ": "ivfhnswpq",
 }
 
 

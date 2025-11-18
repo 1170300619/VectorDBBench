@@ -367,3 +367,91 @@ def PgVectorIVFSQ(
         ),
         **parameters,
     )
+
+
+# ========== IVF with HNSW ==========
+class PgVectorIVFHNSWTypedDict(PgVectorTypedDict, IVFFlatTypedDict, HNSWFlavor1): ...
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorIVFHNSWTypedDict)
+def PgVectorIVFHNSW(
+    **parameters: Unpack[PgVectorIVFHNSWTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorIVFHNSWConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorIVFHNSWConfig(
+            metric_type=None,
+            lists=parameters["lists"],
+            probes=parameters["probes"],
+            m=parameters["m"],
+            ef_construction=parameters["ef_construction"],
+            ef_search=parameters["ef_search"],
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
+
+
+# ========== IVF with HNSW and Product Quantization ==========
+class PgVectorIVFHNSWPQTypedDict(PgVectorTypedDict, IVFFlatTypedDict, HNSWFlavor1):
+    pq_m: Annotated[
+        int | None,
+        click.option("--pq-m", type=int, help="PQ parameter: number of sub-vectors for product quantization", required=False),
+    ]
+    nbits: Annotated[
+        int | None,
+        click.option("--nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
+    ]
+
+
+@cli.command()
+@click_parameter_decorators_from_typed_dict(PgVectorIVFHNSWPQTypedDict)
+def PgVectorIVFHNSWPQ(
+    **parameters: Unpack[PgVectorIVFHNSWPQTypedDict],
+):
+    from .config import PgVectorConfig, PgVectorIVFHNSWPQConfig
+
+    parameters["custom_case"] = get_custom_case_config(parameters)
+    run(
+        db=DB.PgVector,
+        db_config=PgVectorConfig(
+            db_label=parameters["db_label"],
+            user_name=SecretStr(parameters["user_name"]),
+            password=SecretStr(parameters["password"]),
+            host=parameters["host"],
+            port=parameters["port"],
+            db_name=parameters["db_name"],
+        ),
+        db_case_config=PgVectorIVFHNSWPQConfig(
+            metric_type=None,
+            lists=parameters["lists"],
+            probes=parameters["probes"],
+            m=parameters["m"],
+            ef_construction=parameters["ef_construction"],
+            ef_search=parameters["ef_search"],
+            pq_m=parameters.get("pq_m"),
+            nbits=parameters.get("nbits"),
+            quantization_type=parameters["quantization_type"],
+            table_quantization_type=parameters["table_quantization_type"],
+            reranking=parameters["reranking"],
+            reranking_metric=parameters["reranking_metric"],
+            quantized_fetch_limit=parameters["quantized_fetch_limit"],
+        ),
+        **parameters,
+    )
