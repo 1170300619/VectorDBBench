@@ -42,15 +42,33 @@ class PgVectorTypedDict(CommonTypedDict):
         ),
     ]
 
-    host: Annotated[str, click.option("--host", type=str, help="Db host", required=True)]
+    host: Annotated[str, click.option("--host", type=str, help="CN host (for index creation)", required=True)]
     port: Annotated[
         int,
         click.option(
             "--port",
             type=int,
-            help="Postgres database port",
+            help="CN port (for index creation)",
             default=5432,
             show_default=True,
+            required=False,
+        ),
+    ]
+    host_dn: Annotated[
+        str | None,
+        click.option(
+            "--host-dn",
+            type=str,
+            help="DN host (for search, optional, defaults to CN host)",
+            required=False,
+        ),
+    ]
+    port_dn: Annotated[
+        int | None,
+        click.option(
+            "--port-dn",
+            type=int,
+            help="DN port (for search, optional, defaults to CN port)",
             required=False,
         ),
     ]
@@ -148,6 +166,8 @@ def PgVectorIVFFlat(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFFlatConfig(
@@ -183,6 +203,8 @@ def PgVectorHNSW(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorHNSWConfig(
@@ -221,6 +243,8 @@ def PgVectorHNSWSQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorHNSWSQConfig(
@@ -267,6 +291,8 @@ def PgVectorHNSWPQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorHNSWPQConfig(
@@ -315,6 +341,8 @@ def PgVectorIVFFlatPQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFPQConfig(
@@ -353,6 +381,8 @@ def PgVectorIVFSQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFSQConfig(
@@ -389,6 +419,8 @@ def PgVectorIVFHNSW(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFHNSWConfig(
@@ -436,6 +468,8 @@ def PgVectorIVFHNSWPQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFHNSWPQConfig(
@@ -493,6 +527,8 @@ def PgVectorIVFFastPQ(
             password=SecretStr(parameters["password"]),
             host=parameters["host"],
             port=parameters["port"],
+            host_dn=parameters.get("host_dn"),
+            port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
         ),
         db_case_config=PgVectorIVFFastPQConfig(

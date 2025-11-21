@@ -9,7 +9,7 @@ from ..api import DBCaseConfig, DBConfig, IndexType, MetricType
 POSTGRE_URL_PLACEHOLDER = "postgresql://%s:%s@%s/%s"
 
 
-class PgVectorConfigDict(TypedDict):
+class PgVectorConnectConfig(TypedDict):
     """These keys will be directly used as kwargs in psycopg connection string,
     so the names must match exactly psycopg API"""
 
@@ -20,6 +20,14 @@ class PgVectorConfigDict(TypedDict):
     dbname: str
 
 
+class PgVectorConfigDict(TypedDict):
+    """Configuration dictionary for PgVector client"""
+    
+    connect_config: PgVectorConnectConfig
+    connect_config_dn: PgVectorConnectConfig
+    table_name: str
+
+
 class PgVectorConfig(DBConfig):
     user_name: SecretStr = "postgres"
     password: SecretStr
@@ -27,6 +35,10 @@ class PgVectorConfig(DBConfig):
     port: int = 5432
     db_name: str = "vectordb"
     table_name: str = "vdbbench_table_test"
+    
+    # DN connection config (optional, for search phase)
+    host_dn: str | None = None
+    port_dn: int | None = None
 
     def to_dict(self) -> PgVectorConfigDict:
         user_str = self.user_name.get_secret_value() if isinstance(self.user_name, SecretStr) else self.user_name
@@ -35,6 +47,13 @@ class PgVectorConfig(DBConfig):
             "connect_config": {
                 "host": self.host,
                 "port": self.port,
+                "dbname": self.db_name,
+                "user": user_str,
+                "password": pwd_str,
+            },
+            "connect_config_dn": {
+                "host": self.host_dn if self.host_dn else self.host,
+                "port": self.port_dn if self.port_dn else self.port,
                 "dbname": self.db_name,
                 "user": user_str,
                 "password": pwd_str,

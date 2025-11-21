@@ -58,6 +58,7 @@ class PgVector(VectorDB):
         self.case_config = db_case_config
         self.table_name = db_config["table_name"]
         self.connect_config = db_config["connect_config"]
+        self.connect_config_dn = db_config.get("connect_config_dn", db_config["connect_config"])
         self.dim = dim
         self.with_scalar_labels = with_scalar_labels
 
@@ -66,8 +67,12 @@ class PgVector(VectorDB):
         self._vector_field = "embedding"
         self._scalar_label_field = "label"
 
-        # construct basic units
+        # construct basic units - use CN for initialization
         self.conn, self.cursor = self._create_connection(**self.connect_config)
+        log.info(f"{self.name} initialization using CN: {self.connect_config['host']}:{self.connect_config['port']}")
+        
+        # Track if we're in search mode (will be set by init() context manager)
+        self._search_mode = False
 
         # create vector extension
         self.cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
@@ -226,9 +231,48 @@ class PgVector(VectorDB):
             >>> with self.init():
             >>>     self.insert_embeddings()
             >>>     self.search_embedding()
+        
+        Note: Detects operation type and uses appropriate connection:
+              - For insert/optimize: uses CN connection
+              - For search: uses DN connection if configured, otherwise CN
         """
 
-        self.conn, self.cursor = self._create_connection(**self.connect_config)
+        # Detect if this is a search-only context by checking the call stack
+        # If called from search methods in runners, use DN connection
+        import inspect
+        frame = inspect.currentframe()
+        is_search_context = False
+        try:
+            # Check if called from search method in any runner
+            # Search methods: mp_runner.search(), mp_runner.search_by_dur(), serial_runner.search()
+            # Non-search methods: task(), endless_insert_data(), run_optimize(), run_with_rate(), _insert_embeddings()
+            for frame_info in inspect.getouterframes(frame):
+                func_name = frame_info.function.lower()
+                filename = frame_info.filename.lower()
+                
+                # Check if it's a search method in runner
+                if 'runner' in filename and 'search' in func_name:
+                    # Exclude methods that have 'search' but are not actual search operations
+                    # e.g., run_search_by_sig is a coordinator, not actual search
+                    if func_name in ['search', 'search_by_dur']:
+                        is_search_context = True
+                        break
+        finally:
+            del frame
+        
+        # Use DN for search context if configured, otherwise use CN
+        use_dn = is_search_context and hasattr(self, 'connect_config_dn') and self.connect_config_dn != self.connect_config
+        
+        if use_dn:
+            connect_config = self.connect_config_dn
+            log.info(f"{self.name} using DN for search: {connect_config['host']}:{connect_config['port']}")
+            self._search_mode = True
+        else:
+            connect_config = self.connect_config
+            log.info(f"{self.name} using CN: {connect_config['host']}:{connect_config['port']}")
+            self._search_mode = False
+        
+        self.conn, self.cursor = self._create_connection(**connect_config)
 
         # index configuration may have commands defined that we should set during each client session
         session_options: Sequence[dict[str, Any]] = self.case_config.session_param()["session_options"]
@@ -250,6 +294,7 @@ class PgVector(VectorDB):
             self.conn.close()
             self.cursor = None
             self.conn = None
+            self._search_mode = False
 
     def _drop_table(self):
         assert self.conn is not None, "Connection is not initialized"
@@ -533,6 +578,8 @@ class PgVector(VectorDB):
         timeout: int | None = None,
         **kwargs: Any,
     ) -> list[int]:
+        # Use the connection established by init() context manager
+        # init() has already selected the appropriate connection (CN or DN)
         assert self.conn is not None, "Connection is not initialized"
         assert self.cursor is not None, "Cursor is not initialized"
 
