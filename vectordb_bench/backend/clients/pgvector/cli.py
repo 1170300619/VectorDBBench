@@ -521,8 +521,8 @@ class PgVectorIVFFastPQTypedDict(PgVectorTypedDict, IVFFlatTypedDict):
         click.option("--nbits", type=int, help="PQ parameter: number of bits per sub-vector", required=False),
     ]
     scann_enable: Annotated[
-        int | None,
-        click.option("--scann-enable", type=int, help="Enable SCANN optimization (0 or 1)", required=False),
+        str | None,
+        click.option("--scann-enable", type=str, help="Enable SCANN optimization (on or off)", required=False),
     ]
     scann_multiplier: Annotated[
         int | None,

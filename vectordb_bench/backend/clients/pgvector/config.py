@@ -609,7 +609,7 @@ class PgVectorIVFFastPQConfig(PgVectorIndexConfig):
     probes: int | None
     m: int | None  # number of subvectors for product quantization
     nbits: int | None  # number of bits per subvector
-    scann_enable: int | None = None  # enable SCANN optimization (0 or 1)
+    scann_enable: str | None = None  # enable SCANN optimization (on or off)
     scann_multiplier: int | None = None  # SCANN multiplier
     index: IndexType = IndexType.IVFFASTPQ
     maintenance_work_mem: str | None = None
