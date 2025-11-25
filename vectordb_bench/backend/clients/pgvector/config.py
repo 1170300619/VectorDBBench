@@ -26,6 +26,7 @@ class PgVectorConfigDict(TypedDict):
     connect_config: PgVectorConnectConfig
     connect_config_dn: PgVectorConnectConfig
     table_name: str
+    rename_table_with_index: bool
 
 
 class PgVectorConfig(DBConfig):
@@ -39,6 +40,9 @@ class PgVectorConfig(DBConfig):
     # DN connection config (optional, for search phase)
     host_dn: str | None = None
     port_dn: int | None = None
+    
+    # Table and index rename config (optional, for testing multiple indexes)
+    rename_table_with_index: bool = False  # If True, rename table/index after creation with index type suffix
 
     def to_dict(self) -> PgVectorConfigDict:
         user_str = self.user_name.get_secret_value() if isinstance(self.user_name, SecretStr) else self.user_name
@@ -59,6 +63,7 @@ class PgVectorConfig(DBConfig):
                 "password": pwd_str,
             },
             "table_name": self.table_name,
+            "rename_table_with_index": self.rename_table_with_index,
         }
 
 

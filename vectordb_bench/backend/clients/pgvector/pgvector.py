@@ -66,6 +66,11 @@ class PgVector(VectorDB):
         self._primary_field = "id"
         self._vector_field = "embedding"
         self._scalar_label_field = "label"
+        
+        # Rename configuration
+        self._rename_table_with_index = db_config.get("rename_table_with_index", False)
+        self._default_table_name = db_config["table_name"]
+        self._default_index_name = "pgvector_index"
 
         # construct basic units - use CN for initialization
         self.conn, self.cursor = self._create_connection(**self.connect_config)
@@ -273,6 +278,11 @@ class PgVector(VectorDB):
             self._search_mode = False
         
         self.conn, self.cursor = self._create_connection(**connect_config)
+        
+        # IMPORTANT: Detect renamed table for search context
+        # This must be done AFTER connection is established and BEFORE prepare_filter
+        if is_search_context and self._rename_table_with_index:
+            self._detect_renamed_table()
 
         # index configuration may have commands defined that we should set during each client session
         session_options: Sequence[dict[str, Any]] = self.case_config.session_param()["session_options"]
@@ -316,6 +326,10 @@ class PgVector(VectorDB):
         if self.case_config.create_index_after_load:
             self._drop_index()
             self._create_index()
+            
+            # Rename table and index after creation if configured
+            if self._rename_table_with_index:
+                self._rename_table_and_index()
 
     def _drop_index(self):
         assert self.conn is not None, "Connection is not initialized"
@@ -387,6 +401,95 @@ class PgVector(VectorDB):
 
     def _get_pgvector_index_type(self, index_type: str) -> str:
         return INDEX_TYPE_MAPPING[index_type]
+    
+    def _detect_renamed_table(self):
+        """
+        Auto-detect if table was renamed with index type suffix.
+        This is important for multi-process scenarios where each process creates a new PgVector instance.
+        After optimize() renames the table, subsequent search processes need to detect the new name.
+        """
+        if not self._rename_table_with_index:
+            return
+        
+        try:
+            # Check if the renamed table exists
+            renamed_table = self._get_renamed_table_name()
+            renamed_index = self._get_renamed_index_name()
+            
+            # Query to check if renamed table exists
+            result = self.cursor.execute(
+                sql.SQL("SELECT EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tablename = %s)"),
+                (renamed_table,)
+            ).fetchone()
+            
+            if result and result[0]:
+                # Renamed table exists, use it
+                log.info(f"{self.name} detected existing renamed table: {renamed_table}")
+                self.table_name = renamed_table
+                self._index_name = renamed_index
+            else:
+                # Check if default table exists
+                result_default = self.cursor.execute(
+                    sql.SQL("SELECT EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tablename = %s)"),
+                    (self._default_table_name,)
+                ).fetchone()
+                
+                if result_default and result_default[0]:
+                    log.info(f"{self.name} using default table: {self._default_table_name}")
+                else:
+                    log.warning(f"{self.name} neither renamed nor default table exists")
+        except Exception as e:
+            log.warning(f"{self.name} failed to detect renamed table: {e}")
+    
+    def _get_index_type_suffix(self) -> str:
+        """Get the index type suffix for table/index naming"""
+        index_type = self.case_config.index.value
+        return INDEX_TYPE_MAPPING.get(index_type, index_type.lower())
+    
+    def _get_renamed_table_name(self) -> str:
+        """Get the table name with index type suffix"""
+        suffix = self._get_index_type_suffix()
+        return f"{self._default_table_name}_{suffix}"
+    
+    def _get_renamed_index_name(self) -> str:
+        """Get the index name with index type suffix"""
+        suffix = self._get_index_type_suffix()
+        return f"pg_index_{suffix}"
+    
+    def _rename_table_and_index(self):
+        """Rename table and index with index type suffix after creation"""
+        assert self.conn is not None, "Connection is not initialized"
+        assert self.cursor is not None, "Cursor is not initialized"
+        
+        new_table_name = self._get_renamed_table_name()
+        new_index_name = self._get_renamed_index_name()
+        
+        log.info(f"{self.name} renaming table from {self.table_name} to {new_table_name}")
+        log.info(f"{self.name} renaming index from {self._index_name} to {new_index_name}")
+        
+        # Rename table
+        self.cursor.execute(
+            sql.SQL("ALTER TABLE IF EXISTS {old_name} RENAME TO {new_name}").format(
+                old_name=sql.Identifier(self.table_name),
+                new_name=sql.Identifier(new_table_name),
+            ),
+        )
+        
+        # Rename index
+        self.cursor.execute(
+            sql.SQL("ALTER INDEX IF EXISTS {old_name} RENAME TO {new_name}").format(
+                old_name=sql.Identifier(self._index_name),
+                new_name=sql.Identifier(new_index_name),
+            ),
+        )
+        
+        self.conn.commit()
+        
+        # Update internal names for subsequent operations
+        self.table_name = new_table_name
+        self._index_name = new_index_name
+        
+        log.info(f"{self.name} rename completed: table={self.table_name}, index={self._index_name}")
     def _create_index(self):
         assert self.conn is not None, "Connection is not initialized"
         assert self.cursor is not None, "Cursor is not initialized"
@@ -569,6 +672,7 @@ class PgVector(VectorDB):
             msg = f"Not support Filter for PgVector - {filters}"
             raise ValueError(msg)
 
+        log.info(f"{self.name} preparing search query for table: {self.table_name}")
         self._search = self._generate_search_query()
 
     def search_embedding(

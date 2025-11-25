@@ -73,6 +73,17 @@ class PgVectorTypedDict(CommonTypedDict):
         ),
     ]
     db_name: Annotated[str, click.option("--db-name", type=str, help="Db name", required=True)]
+    rename_table_with_index: Annotated[
+        bool,
+        click.option(
+            "--rename-table-with-index",
+            type=bool,
+            is_flag=True,
+            help="Rename table and index with index type suffix after creation (for testing multiple indexes without rebuilding)",
+            required=False,
+            default=False,
+        ),
+    ]
     maintenance_work_mem: Annotated[
         str | None,
         click.option(
@@ -169,6 +180,7 @@ def PgVectorIVFFlat(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFFlatConfig(
             metric_type=None,
@@ -206,6 +218,7 @@ def PgVectorHNSW(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorHNSWConfig(
             m=parameters["m"],
@@ -246,6 +259,7 @@ def PgVectorHNSWSQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorHNSWSQConfig(
             m=parameters["m"],
@@ -294,6 +308,7 @@ def PgVectorHNSWPQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorHNSWPQConfig(
             m=parameters["m"],
@@ -344,6 +359,7 @@ def PgVectorIVFFlatPQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFPQConfig(
             metric_type=None,
@@ -384,6 +400,7 @@ def PgVectorIVFSQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFSQConfig(
             metric_type=None,
@@ -422,6 +439,7 @@ def PgVectorIVFHNSW(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFHNSWConfig(
             metric_type=None,
@@ -471,6 +489,7 @@ def PgVectorIVFHNSWPQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFHNSWPQConfig(
             metric_type=None,
@@ -530,6 +549,7 @@ def PgVectorIVFFastPQ(
             host_dn=parameters.get("host_dn"),
             port_dn=parameters.get("port_dn"),
             db_name=parameters["db_name"],
+            rename_table_with_index=parameters.get("rename_table_with_index", False),
         ),
         db_case_config=PgVectorIVFFastPQConfig(
             metric_type=None,
