@@ -839,7 +839,7 @@ CaseConfigParamInput_EFConstruction_PgVector = CaseConfigInput(
 )
 
 CaseConfigParamInput_IndexType_ES = CaseConfigInput(
-    label=CaseConfigParamType.IndexType,
+    label=CaseConfigParamType.index,
     inputType=InputType.Option,
     inputConfig={
         "options": [
@@ -881,7 +881,8 @@ CaseConfigParamInput_UseRescore_ES = CaseConfigInput(
     label=CaseConfigParamType.use_rescore,
     inputType=InputType.Bool,
     inputConfig={"value": False},
-    isDisplayed=lambda config: config.get(CaseConfigParamType.IndexType, None) != IndexType.ES_HNSW.value,
+    isDisplayed=lambda config: config.get(CaseConfigParamType.index, None) != IndexType.ES_HNSW.value,
+    inputHelp="Recalculating scores using the original (non-quantized) vectors.",
 )
 
 CaseConfigParamInput_OversampleRatio_ES = CaseConfigInput(
@@ -889,7 +890,7 @@ CaseConfigParamInput_OversampleRatio_ES = CaseConfigInput(
     inputType=InputType.Float,
     inputConfig={"min": 1.0, "max": 100.0, "value": 2.0},
     isDisplayed=lambda config: config.get(CaseConfigParamType.use_rescore, False),
-    inputHelp="num_oversample = oversample_ratio * top_k.",
+    inputHelp="Retrieving more candidates per shard for rescoring.",
 )
 
 CaseConfigParamInput_UseRouting_ES = CaseConfigInput(
@@ -1492,6 +1493,44 @@ CaseConfigParamInput_NumCandidates_AliES = CaseConfigInput(
     },
 )
 
+CaseConfigParamInput_IndexType_TES = CaseConfigInput(
+    label=CaseConfigParamType.IndexType,
+    inputHelp="hnsw or vsearch",
+    inputType=InputType.Text,
+    inputConfig={
+        "value": "hnsw",
+    },
+)
+
+CaseConfigParamInput_EFConstruction_TES = CaseConfigInput(
+    label=CaseConfigParamType.EFConstruction,
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 8,
+        "max": 512,
+        "value": 360,
+    },
+)
+
+CaseConfigParamInput_M_TES = CaseConfigInput(
+    label=CaseConfigParamType.M,
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 4,
+        "max": 64,
+        "value": 30,
+    },
+)
+CaseConfigParamInput_NumCandidates_TES = CaseConfigInput(
+    label=CaseConfigParamType.numCandidates,
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 1,
+        "max": 10000,
+        "value": 100,
+    },
+)
+
 CaseConfigParamInput_IndexType_MariaDB = CaseConfigInput(
     label=CaseConfigParamType.IndexType,
     inputHelp="Select Index Type",
@@ -1509,6 +1548,53 @@ CaseConfigParamInput_StorageEngine_MariaDB = CaseConfigInput(
     inputType=InputType.Option,
     inputConfig={
         "options": ["InnoDB", "MyISAM"],
+    },
+)
+
+CaseConfigParamInput_M_AliSQL = CaseConfigInput(
+    label=CaseConfigParamType.M,
+    inputHelp="M parameter in HNSW vector indexing",
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 3,
+        "max": 200,
+        "value": 6,
+    },
+    isDisplayed=lambda config: config.get(CaseConfigParamType.IndexType, None) == IndexType.HNSW.value,
+)
+
+CaseConfigParamInput_EFSearch_AliSQL = CaseConfigInput(
+    label=CaseConfigParamType.ef_search,
+    inputHelp="vidx_hnsw_ef_search",
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 1,
+        "max": 10000,
+        "value": 20,
+    },
+    isDisplayed=lambda config: config.get(CaseConfigParamType.IndexType, None) == IndexType.HNSW.value,
+)
+
+CaseConfigParamInput_CacheSize_AliSQL = CaseConfigInput(
+    label=CaseConfigParamType.cache_size,
+    inputHelp="vidx_hnsw_cache_size",
+    inputType=InputType.Number,
+    inputConfig={
+        "min": 1048576,
+        "max": (1 << 53) - 1,
+        "value": 16 * 1024**3,
+    },
+    isDisplayed=lambda config: config.get(CaseConfigParamType.IndexType, None) == IndexType.HNSW.value,
+)
+
+CaseConfigParamInput_IndexType_AliSQL = CaseConfigInput(
+    label=CaseConfigParamType.IndexType,
+    inputHelp="Select Index Type",
+    inputType=InputType.Option,
+    inputConfig={
+        "options": [
+            IndexType.HNSW.value,
+        ],
     },
 )
 
@@ -1946,6 +2032,17 @@ AliyunElasticsearchPerformanceConfig = [
     CaseConfigParamInput_UseRouting_ES,
 ]
 
+TencentElasticsearchLoadingConfig = [
+    CaseConfigParamInput_EFConstruction_TES,
+    CaseConfigParamInput_M_TES,
+    CaseConfigParamInput_IndexType_TES,
+]
+TencentElasticsearchPerformanceConfig = [
+    CaseConfigParamInput_EFConstruction_TES,
+    CaseConfigParamInput_M_TES,
+    CaseConfigParamInput_NumCandidates_TES,
+]
+
 MongoDBLoadingConfig = [
     CaseConfigParamInput_MongoDBQuantizationType,
 ]
@@ -1976,6 +2073,18 @@ VespaLoadingConfig = [
     CaseConfigParamInput_EFConstruction_Vespa,
 ]
 VespaPerformanceConfig = VespaLoadingConfig
+
+AliSQLLoadingConfig = [
+    CaseConfigParamInput_IndexType_AliSQL,
+    CaseConfigParamInput_M_AliSQL,
+    CaseConfigParamInput_CacheSize_AliSQL,
+]
+AliSQLPerformanceConfig = [
+    CaseConfigParamInput_IndexType_AliSQL,
+    CaseConfigParamInput_M_AliSQL,
+    CaseConfigParamInput_CacheSize_AliSQL,
+    CaseConfigParamInput_EFSearch_AliSQL,
+]
 
 CaseConfigParamInput_IndexType_LanceDB = CaseConfigInput(
     label=CaseConfigParamType.IndexType,
@@ -2196,6 +2305,14 @@ CASE_CONFIG_MAP = {
     DB.LanceDB: {
         CaseLabel.Load: LanceDBLoadConfig,
         CaseLabel.Performance: LanceDBPerformanceConfig,
+    },
+    DB.TencentElasticsearch: {
+        CaseLabel.Load: TencentElasticsearchLoadingConfig,
+        CaseLabel.Performance: TencentElasticsearchPerformanceConfig,
+    },
+    DB.AliSQL: {
+        CaseLabel.Load: AliSQLLoadingConfig,
+        CaseLabel.Performance: AliSQLPerformanceConfig,
     },
 }
 
